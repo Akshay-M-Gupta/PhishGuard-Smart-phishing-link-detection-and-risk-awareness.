@@ -2,11 +2,28 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue) ![Django](https://img.shields.io/badge/Django-Web%20Framework-green) ![ML](https://img.shields.io/badge/ML-scikit--learn-orange) ![Status](https://img.shields.io/badge/Status-Research%20Prototype-blue)
 
-**Developer:** Akshay Gupta · [GitHub](https://github.com/Akshay-M-Gupta)
+**Developer:** Akshay Gupta · [GitHub](https://github.com/Akshay-M-Gupta) · **Live Demo:** [https://phishguard-akshay.onrender.com/](https://phishguard-akshay.onrender.com/)
 
 ## Aim
 
 **Help learners understand suspicious URL patterns using offline machine learning.**
+
+## Step-by-Step Walkthrough & Live Outputs
+
+### Step 1 — URL Safety Scanner Home
+Clean Django interface where learners enter a sample URL for structural text inspection without opening or fetching the target site.
+
+![PhishGuard Home Page](docs/screenshots/01-home.png)
+
+### Step 2 — Live URL Classification Output
+Analyzing a sample URL (`http://secure-login-verify-account.example.com/update`) produces an `18%` synthetic risk score using the selected Logistic regression classifier along with safety caveats.
+
+![PhishGuard URL Scan Result](docs/screenshots/02-result.png)
+
+### Step 3 — Research Methodology & Model Comparison
+Stratified evaluation summary across 1,200 synthetic examples comparing Majority baseline, Logistic regression (`Validation F1: 0.667`), and Random forest (`Test accuracy: 0.725`).
+
+![PhishGuard Research Methodology Table](docs/screenshots/03-methodology.png)
 
 ## What the project does
 - Beginner-friendly Django dashboard with a step-by-step explanation and a prediction form.
