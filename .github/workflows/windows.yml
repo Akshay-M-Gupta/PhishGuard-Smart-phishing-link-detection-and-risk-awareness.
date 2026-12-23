@@ -1,0 +1,24 @@
+name: Windows standalone executable
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python manage.py test
+      - name: Build standalone app
+        run: pyinstaller --noconfirm --clean --onefile --name PhishGuard --collect-all django --collect-all sklearn --collect-all scipy --collect-all whitenoise --collect-submodules config --collect-submodules analysisapp --add-data "templates;templates" --add-data "static;static" launcher.py
+      - name: Smoke test actual Windows executable
+        run: .\dist\PhishGuard.exe --smoke-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhishGuard-Windows-x64
+          path: dist/PhishGuard.exe
+          if-no-files-found: error
