@@ -1,7 +1,7 @@
 # PhishGuard — Hybrid Phishing Link Detection & TLS Security Analyzer
 
-**Live Application:** https://phishguard-akshay.onrender.com/  
-**GitHub Repository:** https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness.  
+**Live Application:** [https://phishguard-akshay.onrender.com/](https://phishguard-akshay.onrender.com/)  
+**GitHub Repository:** [Akshay-M-Gupta/PhishGuard](https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness.)  
 **Development Level:** Research-Based Functional MVP  
 **Developer:** Akshay Gupta
 
