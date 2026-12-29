@@ -33,11 +33,11 @@ PhishGuard is a hybrid machine learning and rule-based cybersecurity analysis pl
 | Model | Val F1 | Test ROC-AUC | Accuracy | Precision | Recall | F1 | Brier |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Majority baseline | 0.673 | 0.500 | 0.455 | 0.455 | 1.000 | 0.625 | 0.5450 |
-| Logistic regression | 0.699 | 0.881 | 0.835 | 0.939 | 0.681 | 0.790 | 0.1290 |
-| Random forest | 0.707 | 0.947 | 0.860 | 0.970 | 0.714 | 0.823 | 0.1067 |
-| **Gradient boosting** *(Selected)* | **0.866** | **0.990** | **0.927** | **0.975** | **0.863** | **0.915** | **0.0531** |
+| Logistic regression | 0.722 | 0.832 | 0.812 | 0.836 | 0.731 | 0.780 | 0.1429 |
+| **Random forest** *(Selected)* | **0.724** | **0.844** | **0.818** | **0.856** | **0.720** | **0.782** | **0.1416** |
+| Gradient boosting | 0.714 | 0.851 | 0.807 | 0.843 | 0.709 | 0.770 | 0.1388 |
 
-*Test Confusion Matrix (Selected Model):* `TN=214, FP=4, FN=25, TP=157`.
+*Test Confusion Matrix (Selected Model):* `TN=196, FP=22, FN=51, TP=131`. *(Excluded `www.` prefix, bare `/` path, and `is_https` crawling artifacts from ML features so transport security is judged separately without penalizing plain URLs.)*
 
 ---
 

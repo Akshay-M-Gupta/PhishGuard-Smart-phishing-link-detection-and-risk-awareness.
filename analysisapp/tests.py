@@ -61,8 +61,8 @@ class PhishGuardTests(TestCase):
              patch("analysisapp.security._check_rdap", return_value={"checked": False, "status": "skipped", "summary": "Skipped"}):
             rep_http = analyze_url("http://http.badssl.com/", allow_live_checks=True)
             self.assertEqual(rep_http["connection_security"]["status"], "insecure")
-            self.assertLess(rep_http["ml_probability"], 100)
-            self.assertIn(rep_http["verdict_code"], ("warning", "high_risk"))
+            self.assertLess(rep_http["ml_probability"], 50)
+            self.assertEqual(rep_http["verdict_code"], "warning")
             self.assertTrue(any("HTTP" in i for i in rep_http["indicators"]))
 
         # Expired, self-signed, hostname mismatch SSL checks

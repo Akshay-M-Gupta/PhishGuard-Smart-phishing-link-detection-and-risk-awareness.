@@ -26,44 +26,37 @@ BRAND_TARGETS = (
 )
 
 FEATURE_NAMES = [
-    "url_length",
     "host_length",
-    "path_length",
-    "query_length",
-    "subdomain_count",
-    "digits_count",
-    "digit_ratio_pct",
-    "hyphens_count",
-    "dots_count",
-    "special_chars_count",
+    "extra_subdomains",
+    "host_digits_count",
+    "host_digit_ratio_pct",
+    "host_hyphens_count",
+    "suspicious_keywords",
+    "suspicious_tld",
     "is_ip_host",
     "has_punycode",
-    "suspicious_tld",
-    "suspicious_keywords",
     "has_encoded_chars",
     "has_double_slash_path",
     "brand_lookalike",
+    "deep_path_segments",
+    "has_long_query",
 ]
 
 FEATURE_LABELS = {
-    "url_length": "Total URL length",
-    "host_length": "Hostname length",
-    "path_length": "URL path length",
-    "query_length": "Query string length",
-    "subdomain_count": "Hostname label count",
-    "digits_count": "Numeric character count",
-    "digit_ratio_pct": "Digit share (%)",
-    "hyphens_count": "Hyphen count",
-    "dots_count": "Dot count",
-    "special_chars_count": "Special delimiter count",
-    "is_https": "HTTPS scheme",
+    "host_length": "Normalized hostname length (without www.)",
+    "extra_subdomains": "Subdomain depth beyond primary domain",
+    "host_digits_count": "Numeric characters in hostname",
+    "host_digit_ratio_pct": "Digit share in hostname (%)",
+    "host_hyphens_count": "Hyphens in hostname",
+    "suspicious_keywords": "Credential/urgency keywords in URL",
+    "suspicious_tld": "High-risk / abused TLD",
     "is_ip_host": "Raw IP address host",
     "has_punycode": "IDN Punycode (xn--)",
-    "suspicious_tld": "High-risk / abused TLD",
-    "suspicious_keywords": "Credential/urgency keywords",
     "has_encoded_chars": "Percent-encoded characters",
     "has_double_slash_path": "Nested // in path",
     "brand_lookalike": "Brand lookalike / impersonation pattern",
+    "deep_path_segments": "Path depth (beyond 1st segment)",
+    "has_long_query": "Long query string (>20 chars)",
 }
 
 COLUMN_DESCRIPTIONS = [
@@ -151,38 +144,35 @@ def validate_and_normalize_url(text: str) -> tuple[str, str, object]:
 def extract(text: str) -> list[int]:
     _, host, parts = validate_and_normalize_url(text)
     lower_url = text.strip().lower()
+    norm_host = host[4:] if host.startswith("www.") else host
     try:
-        ipaddress.ip_address(host)
+        ipaddress.ip_address(norm_host)
         ip_host = 1
     except ValueError:
         ip_host = 0
 
-    labels = [lbl for lbl in host.split(".") if lbl]
+    labels = [lbl for lbl in norm_host.split(".") if lbl]
     tld = labels[-1] if labels else ""
-    digits = sum(c.isdigit() for c in lower_url)
-    url_len = len(lower_url)
-    special_chars = sum(lower_url.count(ch) for ch in ("?", "=", "&", "_", "~", "%", "@", ";"))
+    digits_h = sum(c.isdigit() for c in norm_host)
     kw_hits = sum(1 for kw in SUSPICIOUS_KEYWORDS if kw in lower_url)
-    lookalike_flag, _ = detect_brand_lookalike(host, lower_url)
+    lookalike_flag, _ = detect_brand_lookalike(norm_host, lower_url)
+    path_segs = [s for s in (parts.path or "").split("/") if s]
 
     return [
-        url_len,
-        len(host),
-        len(parts.path or ""),
-        len(parts.query or ""),
-        len(labels),
-        digits,
-        round(100 * digits / max(1, url_len)),
-        lower_url.count("-"),
-        host.count("."),
-        special_chars,
-        ip_host,
-        1 if "xn--" in host else 0,
-        1 if tld in SUSPICIOUS_TLDS else 0,
+        len(norm_host),
+        max(0, len(labels) - 2),
+        digits_h,
+        round(100 * digits_h / max(1, len(norm_host))),
+        norm_host.count("-"),
         kw_hits,
+        1 if tld in SUSPICIOUS_TLDS else 0,
+        ip_host,
+        1 if "xn--" in norm_host else 0,
         1 if re.search(r"%[0-9a-f]{2}", lower_url) else 0,
         1 if "//" in (parts.path or "") else 0,
         lookalike_flag,
+        min(3, max(0, len(path_segs) - 1)),
+        1 if len(parts.query or "") > 20 else 0,
     ]
 
 
