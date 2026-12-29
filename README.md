@@ -53,6 +53,13 @@ python launcher.py --smoke-test
 
 ---
 
+## Live Screenshots
+![PhishGuard URL Scanner](docs/screenshots/01-home.png)
+![PhishGuard HTTP Security Warning Result](docs/screenshots/02-scanner-result.png)
+![PhishGuard Dataset Explorer Mobile](docs/screenshots/03-dataset-mobile.png)
+
+---
+
 ## Limitations
 - Never certifies a site as completely safe.
 - Offline ML model does not inspect page DOM/JavaScript (by design, to avoid visiting active phishing hosts).
