@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Dataset Explorer | PhishGuard{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Dataset Explorer — UCI PhiUSIIL</h1>
+  <p class="muted">{{ meta.name }} · Source: <a href="{{ meta.source_url }}" target="_blank" rel="noopener noreferrer">{{ meta.source_url }}</a> · License: <strong>{{ meta.license }}</strong></p>
+  <div class="kpi-row mt-3">
+    <div class="kpi-box"><span>Original Records</span><strong>{{ meta.original_records }}</strong></div>
+    <div class="kpi-box"><span>Domain-Unique Pool</span><strong>{{ meta.unique_domain_records }}</strong></div>
+    <div class="kpi-box"><span>Selected Records</span><strong>{{ meta.selected_records }}</strong></div>
+    <div class="kpi-box"><span>Class Balance</span><strong>{{ meta.phishing_count }} / {{ meta.legitimate_count }}</strong></div>
+  </div>
+</section>
+
+<div class="grid-2 mt-4">
+  <section class="card">
+    <h2>Preprocessing &amp; Leakage Prevention</h2>
+    <ul class="clean-list small">
+      {% for step in meta.preprocessing %}<li>{{ step }}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Dataset Limitations</h2>
+    <ul class="clean-list small">
+      {% for lim in meta.limitations %}<li>{{ lim }}</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <h2>Column Descriptions</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Column</th><th>Description</th></tr></thead>
+      <tbody>
+        {% for col, desc in columns %}
+          <tr><td><code>{{ col }}</code></td><td>{{ desc }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="section-header">
+    <div><h2>Sample URLs ({{ result.total }} matching · non-clickable)</h2></div>
+    <form method="get" action="{% url 'dataset' %}" class="filter-row">
+      <input type="text" name="q" value="{{ q }}" placeholder="Filter domain or TLD...">
+      <select name="label">
+        <option value="all" {% if label_filter == 'all' %}selected{% endif %}>All Classes</option>
+        <option value="phishing" {% if label_filter == 'phishing' %}selected{% endif %}>Phishing (1)</option>
+        <option value="legitimate" {% if label_filter == 'legitimate' %}selected{% endif %}>Legitimate (0)</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>URL (Non-Clickable)</th><th>Domain</th><th>TLD</th><th>HTTPS</th><th>Class</th></tr></thead>
+      <tbody>
+        {% for r in result.items %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td><code class="nonclickable-url">{{ r.url }}</code></td>
+            <td>{{ r.domain }}</td>
+            <td>.{{ r.tld }}</td>
+            <td>{% if r.is_https %}Yes{% else %}No{% endif %}</td>
+            <td><span class="verdict-pill {% if r.is_phishing %}verdict-high_risk{% else %}verdict-low{% endif %}">{% if r.is_phishing %}Phishing{% else %}Legitimate{% endif %}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <span>Page {{ result.page }} of {{ result.pages }}</span>
+    <div>
+      {% if result.page > 1 %}<a class="btn btn-xs btn-outline" href="{% url 'dataset' %}?q={{ q }}&label={{ label_filter }}&page={{ result.page|add:'-1' }}">Previous</a>{% endif %}
+      {% if result.page < result.pages %}<a class="btn btn-xs btn-outline" href="{% url 'dataset' %}?q={{ q }}&label={{ label_filter }}&page={{ result.page|add:'1' }}">Next</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

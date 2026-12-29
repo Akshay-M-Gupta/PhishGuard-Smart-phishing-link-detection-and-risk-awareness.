@@ -1,0 +1,53 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PhishGuard | Hybrid Phishing &amp; TLS Security Analyzer{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav-row">
+      <a class="brand" href="{% url 'home' %}">
+        <span class="brand-shield" aria-hidden="true">PG</span>
+        <span>PhishGuard</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="{% url 'home' %}">URL Scanner</a>
+        <a href="{% url 'dataset' %}">Dataset Explorer</a>
+        <a href="{% url 'methodology' %}">How It Works &amp; API</a>
+      </nav>
+      <div class="nav-actions">
+        <form method="post" action="{% url 'demo_start' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">Try Live Demo</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main-content">
+    <div class="security-banner" role="note">
+      <strong>Research-Based Functional MVP:</strong>
+      PhishGuard combines an offline ML classifier (UCI PhiUSIIL, {{ counts.total|default:"2,000" }} domain-unique URLs) with SSRF-safe TLS certificate and rule checks.
+      It never executes untrusted pages and cannot certify any site as completely safe.
+    </div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div><strong>PhishGuard</strong> · Research-Based Functional MVP · Developer: Akshay Gupta</div>
+      <div class="footer-links">
+        <a href="{% url 'dataset' %}">PhiUSIIL Dataset (CC BY 4.0)</a>
+        <a href="{% url 'methodology' %}#api-docs">API Docs</a>
+        <a href="https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness." target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </div>
+  </footer>
+  <script src="{% static 'app.js' %}" defer></script>
+</body>
+</html>

@@ -1,106 +1,59 @@
-# PhishGuard — Phishing URL Detection Research System
+# PhishGuard — Hybrid Phishing Link Detection & TLS Security Analyzer
 
-![Python](https://img.shields.io/badge/Python-3.12-blue) ![Django](https://img.shields.io/badge/Django-Web%20Framework-green) ![ML](https://img.shields.io/badge/ML-scikit--learn-orange) ![Status](https://img.shields.io/badge/Status-Research%20Prototype-blue)
+**Live Application:** https://phishguard-akshay.onrender.com/  
+**GitHub Repository:** https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness.  
+**Development Level:** Research-Based Functional MVP  
+**Developer:** Akshay Gupta
 
-**Developer:** Akshay Gupta · [GitHub](https://github.com/Akshay-M-Gupta) · **Live Demo:** [https://phishguard-akshay.onrender.com/](https://phishguard-akshay.onrender.com/)
+---
 
-## Aim
+## Project Objectives
+PhishGuard is a hybrid machine learning and rule-based cybersecurity analysis platform built with Django and scikit-learn. It evaluates URLs across lexical/lookalike ML signals, transport encryption (HTTP vs. HTTPS), live TLS certificate validation, domain registration (RDAP), and optional threat intelligence—while enforcing strict SSRF protection and never executing untrusted remote pages.
 
-**Help learners understand suspicious URL patterns using offline machine learning.**
+---
 
-## Step-by-Step Walkthrough & Live Outputs
+## Working Features
+- **Try Live Demo (No Registration):** Instant URL scanner with controlled test fixtures (`http://http.badssl.com/`, `https://expired.badssl.com/`, `https://self-signed.badssl.com/`, `https://wrong.host.badssl.com/`, `https://example.org`, and lookalike URLs), isolated session scan history, search/filter, and **Reset Demo**.
+- **Hybrid Security Dashboard:** Displays separate sections for **Overall Security Verdict**, **ML Phishing Probability**, **Connection Security (HTTP vs. HTTPS)**, **SSL/TLS Certificate Status**, **Domain Reputation & RDAP**, **Threat Intelligence**, **Detected Indicators**, **Explainable AI ML Contributions**, **Recommended Actions**, and **Checks That Could Not Be Completed**.
+- **Transport & Certificate Safety:** Explicitly flags insecure `http://` links (such as `http://http.badssl.com/`) with a prominent warning even when ML URL-text probability is low, without fabricating a 100% phishing score. Detects expired, self-signed, and hostname-mismatched certificates.
+- **Application Security:** Blocks private/loopback/link-local/cloud-metadata IPs (`127.0.0.0/8`, `10.0.0.0/8`, `169.254.169.254`, `::1`, `localhost`, etc.), pins resolved public IPs to prevent DNS rebinding, performs TLS handshakes only (never downloads untrusted HTML/JS), enforces rate limits, and renders all analyzed URLs as **non-clickable text**.
+- **Downloadable Reports & API:** Per-scan **PDF** report (`/scan/<id>/report.pdf`), session history **CSV** (`/history/export.csv`), Dataset Explorer (`/dataset/`), Model Comparison & API Docs (`/methodology/`, `/api/v1/analyze`, `/api/v1/models`, `/health/`).
 
-### Step 1 — URL Safety Scanner Home
-Clean Django interface where learners enter a sample URL for structural text inspection without opening or fetching the target site.
+---
 
-![PhishGuard Home Page](docs/screenshots/01-home.png)
+## Dataset Source, License & Preprocessing
+- **Dataset:** PhiUSIIL Phishing URL (Website) Dataset — [UCI Machine Learning Repository #967](https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset) (`doi:10.1016/j.cose.2023.103545`)
+- **License:** `CC BY 4.0`
+- **Record Counts:** `235,795` original → `2,000` curated domain-unique URLs (`1,000` phishing / `1,000` legitimate; `1,200` train / `400` validation / `400` test).
+- **Leakage Prevention & Bias Mitigation:** Deduplicated to **1 URL per normalized domain** so zero domain overlap exists across splits. Excluded live-scraped HTML features and excluded `is_https` from ML training features so transport protocol is evaluated independently without distorting HTTP test sites.
 
-### Step 2 — Live URL Classification Output
-Analyzing a sample URL (`http://secure-login-verify-account.example.com/update`) produces an `18%` synthetic risk score using the selected Logistic regression classifier along with safety caveats.
+---
 
-![PhishGuard URL Scan Result](docs/screenshots/02-result.png)
+## Verified Model Evaluation (`docs/evaluation.json`)
+| Model | Val F1 | Test ROC-AUC | Accuracy | Precision | Recall | F1 | Brier |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Majority baseline | 0.673 | 0.500 | 0.455 | 0.455 | 1.000 | 0.625 | 0.5450 |
+| Logistic regression | 0.699 | 0.881 | 0.835 | 0.939 | 0.681 | 0.790 | 0.1290 |
+| Random forest | 0.707 | 0.947 | 0.860 | 0.970 | 0.714 | 0.823 | 0.1067 |
+| **Gradient boosting** *(Selected)* | **0.866** | **0.990** | **0.927** | **0.975** | **0.863** | **0.915** | **0.0531** |
 
-### Step 3 — Research Methodology & Model Comparison
-Stratified evaluation summary across 1,200 synthetic examples comparing Majority baseline, Logistic regression (`Validation F1: 0.667`), and Random forest (`Test accuracy: 0.725`).
+*Test Confusion Matrix (Selected Model):* `TN=214, FP=4, FN=25, TP=157`.
 
-![PhishGuard Research Methodology Table](docs/screenshots/03-methodology.png)
+---
 
-## What the project does
-- Beginner-friendly Django dashboard with a step-by-step explanation and a prediction form.
-- Compares majority-class baseline, logistic regression and random forest.
-- Uses 1,200 reproducible, explicitly synthetic training examples; reports validation and holdout metrics.
-- Provides automated tests, a Windows executable build workflow and Render deployment configuration.
-
-## Working flow
-```mermaid
-flowchart LR
-    A[Demo inputs] --> B[Django validation]
-    B --> C[Feature vector]
-    C --> D[Selected model]
-    D --> E[Educational output]
-```
-
-## Technology stack
-Python 3.12, Django, scikit-learn, HTML, CSS, Gunicorn, WhiteNoise, GitHub Actions.
-
-## Quick start
-Install Python 3.12. Download the repository as a ZIP and extract it, or clone it using: 
-
-```bash
-git clone https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness..git
-cd "PhishGuard-Smart-phishing-link-detection-and-risk-awareness."
-```
-
-Open a terminal inside the project.
-
-```bash
-python -m venv .venv
-```
-
-Activate with `.venv\Scripts\activate` on Windows or `source .venv/bin/activate` on macOS/Linux.
-
+## Local Setup & Testing
 ```bash
 pip install -r requirements.txt
-python manage.py runserver 127.0.0.1:8000
-```
-
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). No API key or database setup is needed.
-
-## Windows standalone executable
-After this project is on GitHub, run the **Windows standalone executable** workflow in Actions. Download and extract the workflow artifact, then double-click the EXE. The app launches a local browser on an automatically selected port; keep its console open and press Ctrl+C to exit. No separate Python install should be necessary for a successful Windows x64 build. The workflow uses a Windows runner and smoke-tests the actual compiled executable. Windows SmartScreen or antivirus may warn about an unsigned file; verify the source before running. Compatibility on every device is not guaranteed.
-
-The source package itself does not contain a compiled Windows executable.
-
-## Research methodology
-- Fixed random seed; generated records and labels, not observations from real people or websites.
-- Stratified 60/20/20 train/validation/test split.
-- Select a model by validation F1; report each candidate's untouched test accuracy, precision, recall and F1. Refit the selected model on train plus validation for the demo.
-- Scores are not calibrated real-world probabilities.
-- See [evaluation results](docs/evaluation.json) and [synthetic sample CSV](data/synthetic_demo.csv). Reproduce with `python scripts/export_study.py`.
-
-## Testing
-```bash
-python manage.py check
-python manage.py test
+python manage.py migrate
+python manage.py test -v 2
 python manage.py collectstatic --noinput
+python launcher.py --smoke-test
 ```
+**Environment Variables:** `DJANGO_DEBUG` (`0` in production), `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `GOOGLE_SAFE_BROWSING_API_KEY` *(optional; if omitted, Safe Browsing is honestly reported as unavailable)*.
 
-## Deployment
-The included `render.yaml` describes a free Render web service. Import the repository as a Blueprint, review the Free plan, and deploy. The secret is generated by Render. No paid database is required. Free hosting can sleep and has usage limits. A deployment URL is not available until hosting succeeds.
-
-## Project structure
-- `analysisapp/`: validation, deterministic dataset, ML and views
-- `config/`: Django settings and routing
-- `templates/`, `static/`: interface
-- `data/`, `docs/`, `scripts/`: research artifacts
-- `.github/workflows/`: CI and Windows packaging
-- `launcher.py`: local-only desktop launch entry point
+---
 
 ## Limitations
-Never open submitted URLs; no live threat intelligence or real-world safety certification. Synthetic results are not evidence of real-world accuracy. Real data requires lawful access, careful independent validation and privacy safeguards.
-
-## Contributions and security
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). License choice is reserved for the owner.
-
-## Suggested GitHub topics
-python, django, cybersecurity, phishing-detection, url-classification, machine-learning, scikit-learn, research-project
+- Never certifies a site as completely safe.
+- Offline ML model does not inspect page DOM/JavaScript (by design, to avoid visiting active phishing hosts).
+- External RDAP or Google Safe Browsing checks depend on network availability and optional API credentials.

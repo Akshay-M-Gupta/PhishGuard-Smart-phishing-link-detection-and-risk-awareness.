@@ -1,9 +1,202 @@
-{% load static %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhishGuard | Research Demo</title><link rel="stylesheet" href="{% static 'app.css' %}"></head>
-<body><header><nav><b>PhishGuard</b><small>Research prototype · Akshay Gupta</small></nav></header>
-<main><section class="hero"><span class="kicker">URL safety research</span><h1>Spot potentially suspicious URLs before opening them.</h1><p>Analyze the text of a web address using an offline machine-learning demonstration.</p></section>
-<div class="grid"><section class="card"><h2>Try the demo</h2><p class="muted">{{ instructions }}</p><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Analyze URL</button></form></section>
-<section class="card"><h2>Demo result</h2>{% if result %}<span class="tag">{{ result_title }}</span><p class="score">{{ result.score }}%</p><p>{{ result_explanation }}</p><p class="muted">Model: {{ result.model }}. This is an uncalibrated synthetic-model score, not a real-world probability.</p>{% else %}<p class="muted">Enter the example information and submit the form to see the model output.</p>{% endif %}<p class="notice">{{ warning }}</p><h3>How it works</h3><ol>{% for step in steps %}<li>{{ step }}</li>{% endfor %}</ol></section></div>
-<section class="card"><h2>Research methodology</h2><p>All {{ counts.total }} records are generated, synthetic examples. Train: {{ counts.train }} · Validation: {{ counts.validation }} · Test: {{ counts.test }}. Model selection uses validation F1; test metrics are descriptive only.</p><p><b>Selected model:</b> {{ winner }}</p><div style="overflow-x:auto"><table><thead><tr><th>Model</th><th>Validation F1</th><th>Test accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody>{% for s in scores %}<tr><td>{{ s.name }}</td><td>{{ s.validation }}</td><td>{{ s.accuracy }}</td><td>{{ s.precision }}</td><td>{{ s.recall }}</td><td>{{ s.f1 }}</td></tr>{% endfor %}</tbody></table></div><p class="muted">Results measure reproduction of synthetic patterns, not performance on real data.</p></section>
-<section class="card"><h2>Limitations and next steps</h2><ul>{% for item in limitations %}<li>{{ item }}</li>{% endfor %}</ul></section>
-</main><footer>Developed by Akshay Gupta · <a href="https://github.com/Akshay-M-Gupta">GitHub</a></footer></body></html>
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-card">
+  <div class="hero-copy">
+    <span class="kicker">Hybrid Cybersecurity · ML + TLS Inspection + SSRF Protection</span>
+    <h1>Analyze URLs for Phishing Indicators, Insecure HTTP &amp; Bad Certificates</h1>
+    <p>
+      Enter any HTTP or HTTPS URL below. PhishGuard runs local lexical &amp; lookalike ML analysis trained on
+      <strong>{{ counts.total }}</strong> domain-unique records from the <strong>UCI PhiUSIIL</strong> dataset,
+      blocks private/metadata IPs (SSRF protection), and inspects live TLS certificates without fetching page HTML or running scripts.
+    </p>
+    <div class="sample-bar">
+      <span class="small muted">Controlled Test Examples:</span>
+      <button type="button" class="sample-chip" data-url="http://http.badssl.com/">http://http.badssl.com/</button>
+      <button type="button" class="sample-chip" data-url="https://expired.badssl.com/">https://expired.badssl.com/</button>
+      <button type="button" class="sample-chip" data-url="https://self-signed.badssl.com/">https://self-signed.badssl.com/</button>
+      <button type="button" class="sample-chip" data-url="https://wrong.host.badssl.com/">https://wrong.host.badssl.com/</button>
+      <button type="button" class="sample-chip" data-url="https://example.org">https://example.org</button>
+      <button type="button" class="sample-chip" data-url="http://paypa1-secure-login.example.com/verify">Lookalike fixture</button>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="mini-stat"><span>Real Dataset</span><strong>{{ counts.total }} URLs</strong><small>From {{ meta.original_records }} ({{ meta.license }})</small></div>
+    <div class="mini-stat"><span>Selected Model</span><strong>{{ winner }}</strong><small>1 URL per domain · Zero leakage</small></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Try Live Demo — URL Security Scanner (No Registration Required)</h2>
+  <form method="post" action="{% url 'home' %}" class="scan-form">
+    {% csrf_token %}
+    <div class="scan-row">
+      {{ form.url }}
+      <button type="submit" class="btn btn-primary">Analyze URL</button>
+    </div>
+    {% if form.url.errors %}
+      <p class="error-box">{{ form.url.errors|join:", " }}</p>
+    {% endif %}
+    {% if error_msg %}
+      <p class="error-box">{{ error_msg }}</p>
+    {% endif %}
+    <p class="muted small">{{ form.url.help_text }}</p>
+  </form>
+</section>
+
+{% if result %}
+<section class="card mt-4">
+  <div class="section-header">
+    <div>
+      <h2>Security Analysis Results</h2>
+      <p class="muted small">Analyzed URL (non-clickable): <code class="nonclickable-url">{{ result.normalized_url }}</code></p>
+    </div>
+    {% if saved_record %}
+      <a class="btn btn-outline btn-sm" href="{% url 'scan_pdf' saved_record.id %}">Download PDF Report</a>
+    {% endif %}
+  </div>
+
+  {% if result.connection_security.status == 'insecure' %}
+    <div class="alert-warning">
+      <strong>Insecure HTTP Warning:</strong> {{ result.connection_security.warning }}
+    </div>
+  {% endif %}
+
+  <div class="result-grid mt-3">
+    <div class="metric-tile verdict-{{ result.verdict_code }}">
+      <span>Overall Security Verdict</span>
+      <strong>{{ result.verdict }}</strong>
+      <small>Never guarantees a site is completely safe</small>
+    </div>
+    <div class="metric-tile">
+      <span>ML Phishing Probability</span>
+      <strong>{{ result.ml_probability }}%</strong>
+      <small>Model: {{ result.ml_model }}</small>
+    </div>
+    <div class="metric-tile">
+      <span>Connection Security</span>
+      <strong>{{ result.connection_security.protocol }}</strong>
+      <small>Status: {{ result.connection_security.status|title }}</small>
+    </div>
+    <div class="metric-tile">
+      <span>SSL/TLS Certificate Status</span>
+      <strong>{{ result.ssl_status.label }}</strong>
+      <small>{{ result.ssl_status.details }}</small>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-4">
+    <div class="subcard">
+      <h3>Domain Reputation &amp; Threat Intelligence</h3>
+      <ul class="clean-list small">
+        <li><strong>Domain / TLD:</strong> <code>{{ result.domain_reputation.domain }}</code> ({{ result.domain_reputation.tld }})</li>
+        <li><strong>Lookalike Detection:</strong> {% if result.domain_reputation.lookalike_detected %}Flagged lookalike pattern{% else %}No brand lookalike detected{% endif %}</li>
+        <li><strong>RDAP Registration:</strong> {{ result.domain_reputation.rdap.summary }}</li>
+        <li><strong>Threat Intelligence:</strong> {{ result.threat_intel.summary }}</li>
+      </ul>
+    </div>
+
+    <div class="subcard">
+      <h3>Recommended User Actions</h3>
+      <ul class="clean-list small">
+        {% for act in result.recommended_actions %}
+          <li>{{ act }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-4">
+    <div class="subcard">
+      <h3>Detected Suspicious Indicators (Rule-Based &amp; TLS)</h3>
+      {% if result.indicators %}
+        <ul class="clean-list small">
+          {% for ind in result.indicators %}
+            <li>{{ ind }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted small">No rule-based lexical, lookalike, or TLS certificate errors detected.</p>
+      {% endif %}
+    </div>
+
+    <div class="subcard">
+      <h3>Explainable AI — Top ML Feature Contributions</h3>
+      <ul class="clean-list small">
+        {% for f in result.ml_factors %}
+          <li>
+            <strong>{{ f.label }}</strong> (value={{ f.value }}):
+            {{ f.direction }} (<code>{% if f.contribution >= 0 %}+{% endif %}{{ f.contribution }}</code>)
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% if result.uncompleted_checks %}
+    <div class="subcard mt-3">
+      <h3>Checks That Could Not Be Completed</h3>
+      <ul class="clean-list small muted">
+        {% for chk in result.uncompleted_checks %}
+          <li>{{ chk }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card mt-4">
+  <div class="section-header">
+    <div>
+      <h2>Session Scan History (Isolated)</h2>
+      <p class="muted small">URLs are displayed as non-clickable plain text for safety.</p>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-outline btn-sm" href="{% url 'history_csv' %}">Export CSV</a>
+      <form method="post" action="{% url 'demo_reset' %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-warning btn-sm">Reset Demo</button>
+      </form>
+    </div>
+  </div>
+
+  <form method="get" action="{% url 'home' %}" class="filter-row mb-3">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search scanned URLs...">
+    <select name="verdict">
+      <option value="all" {% if verdict_filter == 'all' %}selected{% endif %}>All Verdicts</option>
+      <option value="high_risk" {% if verdict_filter == 'high_risk' %}selected{% endif %}>High Risk</option>
+      <option value="warning" {% if verdict_filter == 'warning' %}selected{% endif %}>Security Warning</option>
+      <option value="caution" {% if verdict_filter == 'caution' %}selected{% endif %}>Caution</option>
+      <option value="low" {% if verdict_filter == 'low' %}selected{% endif %}>Low Observed Risk</option>
+    </select>
+    <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+  </form>
+
+  {% if history %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Analyzed URL (Non-Clickable)</th><th>Protocol</th><th>ML Prob</th><th>SSL Status</th><th>Verdict</th><th>Report</th></tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+            <tr>
+              <td><code class="nonclickable-url">{{ h.normalized_url }}</code></td>
+              <td>{{ h.scheme }}</td>
+              <td>{{ h.ml_probability }}%</td>
+              <td>{{ h.ssl_status }}</td>
+              <td><span class="verdict-pill verdict-{{ h.verdict_code }}">{{ h.verdict }}</span></td>
+              <td>
+                <a class="btn btn-xs btn-outline" href="{% url 'home' %}?scan_id={{ h.id }}">View</a>
+                <a class="btn btn-xs btn-outline" href="{% url 'scan_pdf' h.id %}">PDF</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No scans in this session yet. Submit a URL or click one of the controlled test examples above.</p>
+  {% endif %}
+</section>
+{% endblock %}

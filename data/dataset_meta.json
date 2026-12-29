@@ -1,0 +1,23 @@
+{
+  "name": "PhiUSIIL Phishing URL (Website) Dataset",
+  "source_url": "https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset",
+  "doi": "https://doi.org/10.1016/j.cose.2023.103545",
+  "license": "CC BY 4.0",
+  "original_records": 235795,
+  "unique_domain_records": 219289,
+  "selected_records": 2000,
+  "phishing_count": 1000,
+  "legitimate_count": 1000,
+  "label_mapping_note": "In the original UCI PhiUSIIL CSV, label=1 denotes legitimate and label=0 denotes phishing. Curated dataset standardizes is_phishing=1 for phishing and 0 for legitimate.",
+  "preprocessing": [
+    "Verified URL scheme (http/https) and removed duplicate URLs.",
+    "Deduplicated to one URL per normalized domain (Domain_norm) to prevent domain-level data leakage across train/validation/test splits.",
+    "Selected balanced 1,000 phishing + 1,000 legitimate records (seed=42).",
+    "Excluded web-scraped HTML/DOM columns from offline URL-only ML training so prediction uses only features safely extractable without fetching untrusted pages."
+  ],
+  "limitations": [
+    "Static URL snapshot from 2024; newly registered phishing campaigns and active sites evolve over time.",
+    "Because PhishGuard never fetches or executes untrusted remote URLs, HTML-content-only phishing signals are absent from the offline ML model.",
+    "URL lexical features alone cannot certify a website as completely safe."
+  ]
+}

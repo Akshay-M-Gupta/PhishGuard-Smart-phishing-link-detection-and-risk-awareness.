@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}How It Works, Model Comparison &amp; API Docs | PhishGuard{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>How PhishGuard Works &amp; Security Architecture</h1>
+  <div class="arch-flow mt-3">
+    <div class="flow-node"><strong>1. URL Validation</strong><br><small>Normalize IDNA, strip whitespace, reject credentials</small></div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-node"><strong>2. SSRF &amp; DNS Guard</strong><br><small>Block loopback, RFC1918, metadata &amp; rebinding</small></div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-node"><strong>3. TLS &amp; RDAP Checks</strong><br><small>Handshake cert inspection only (no HTML fetch)</small></div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-node"><strong>4. ML + Rules Verdict</strong><br><small>{{ winner }} + HTTP/TLS/Lookalike explanations</small></div>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <h2>Model Comparison &amp; Evaluation ({{ counts.total }} Domain-Unique URLs)</h2>
+  <p class="muted">Train: {{ counts.train }} · Validation: {{ counts.validation }} · Held-Out Test: {{ counts.test }}. Selected by validation F1 &amp; ROC-AUC.</p>
+  <p><strong>Selected Model:</strong> {{ winner }}</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Val F1</th><th>Test ROC-AUC</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>Brier</th><th>Confusion (TN/FP/FN/TP)</th></tr>
+      </thead>
+      <tbody>
+        {% for s in scores %}
+          <tr {% if s.name == winner %}class="row-selected"{% endif %}>
+            <td><strong>{{ s.name }}</strong></td>
+            <td>{{ s.validation_f1 }}</td>
+            <td>{{ s.roc_auc }}</td>
+            <td>{{ s.accuracy }}</td>
+            <td>{{ s.precision }}</td>
+            <td>{{ s.recall }}</td>
+            <td>{{ s.f1 }}</td>
+            <td>{{ s.brier }}</td>
+            <td>{{ s.confusion.tn }} / {{ s.confusion.fp }} / {{ s.confusion.fn }} / {{ s.confusion.tp }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="api-docs" class="card mt-4">
+  <h2>REST API Documentation</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/health/</code></td><td>Service health check JSON</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/models</code></td><td>Dataset metadata, split counts, and tested model metrics</td></tr>
+        <tr><td>POST</td><td><code>/api/v1/analyze</code></td><td>JSON <code>{"url":"https://example.org","live_checks":true}</code> returning hybrid ML + TLS + rule verdict</td></tr>
+        <tr><td>GET</td><td><code>/scan/&lt;id&gt;/report.pdf</code></td><td>Download PDF security report for a scan in current session</td></tr>
+        <tr><td>GET</td><td><code>/history/export.csv</code></td><td>Download CSV scan history for current session</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <h2>About This Project</h2>
+  <ul class="clean-list small">
+    <li><strong>Purpose:</strong> Hybrid ML + rule-based URL phishing indicator and transport security analyzer.</li>
+    <li><strong>Development Level:</strong> Research-Based Functional MVP.</li>
+    <li><strong>Dataset:</strong> {{ meta.name }} ({{ meta.selected_records }} curated records from {{ meta.original_records }}, {{ meta.license }}).</li>
+    <li><strong>Security Protections:</strong> SSRF blocking, anti-DNS-rebinding IP pinning, no remote script execution, CSRF protection, rate limiting, and non-clickable URL rendering.</li>
+    <li><strong>Developer:</strong> Akshay Gupta (<a href="https://github.com/Akshay-M-Gupta/PhishGuard-Smart-phishing-link-detection-and-risk-awareness." target="_blank" rel="noopener noreferrer">GitHub Repository</a>)</li>
+  </ul>
+</section>
+{% endblock %}
